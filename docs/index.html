@@ -265,3 +265,283 @@
     .stat-card {
       background: var(--surface);
       border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .stat-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 8px 20px;
+      cursor: pointer;
+    }
+
+    .nav-btn .icon {
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>Vencimientos</h1>
+    <span class="plan-badge" id="planCounter">0 / 20 gratis</span>
+  </header>
+
+  <main class="container">
+    <section id="view-list" class="view active">
+      <div class="filters">
+        <button class="chip active" onclick="setFilter('todos', this)">Todos</button>
+        <button class="chip" onclick="setFilter('vencido', this)">Vencidos</button>
+        <button class="chip" onclick="setFilter('proximo', this)">Próximos (7 días)</button>
+        <button class="chip" onclick="setFilter('ok', this)">Al día</button>
+      </div>
+      <div id="listContainer"></div>
+    </section>
+
+    <section id="view-add" class="view">
+      <div class="form-card">
+        <h2 style="font-size:1.1rem; margin-bottom:16px;">Cargar vencimiento</h2>
+        <form id="addForm">
+          <div class="form-group">
+            <label for="cliente">Cliente / Propiedad</label>
+            <input type="text" id="cliente" placeholder="Ej: Alquiler Depto 4B - Juan" required />
+          </div>
+          <div class="form-group">
+            <label for="telefono">WhatsApp (opcional, con código de área)</label>
+            <input type="tel" id="telefono" placeholder="Ej: 5492231234567" />
+          </div>
+          <div class="form-group">
+            <label for="fecha">Fecha de vencimiento</label>
+            <input type="date" id="fecha" required />
+          </div>
+          <div class="form-group">
+            <label for="monto">Monto ($)</label>
+            <input type="number" id="monto" placeholder="Ej: 250000" min="0" />
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar vencimiento</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-stats" class="view">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total registros</div>
+          <div class="stat-num" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--danger);">Vencidos</div>
+          <div class="stat-num" id="statVencidos" style="color:var(--danger);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--warn);">Por vencer</div>
+          <div class="stat-num" id="statProximos" style="color:var(--warn);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--ok);">Al día</div>
+          <div class="stat-num" id="statOk" style="color:var(--ok);">0</div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Plan actual: Gratuito</h3>
+        <p style="font-size:0.88rem; color:var(--muted); line-height:1.5;">
+          Podés cargar hasta <strong>20 vencimientos</strong> gratis en este dispositivo.
+          Cuando necesites registros ilimitados y respaldo en la nube, activá el Plan Pro.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchView('list', this)">
+      <span class="icon">📋</span>
+      <span>Inicio</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('add', this)">
+      <span class="icon">➕</span>
+      <span>Nuevo</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('stats', this)">
+      <span class="icon">📊</span>
+      <span>Resumen</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'vencimientos_app_v2';
+    const FREE_LIMIT = 20;
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentFilter = 'todos';
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function getStatus(dateStr) {
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const venc = new Date(dateStr + 'T00:00:00');
+      const diffDias = Math.ceil((venc - hoy) / (1000 * 60 * 60 * 24));
+
+      if (diffDias < 0) return { key: 'vencido', label: `Venció hace ${Math.abs(diffDias)}d` };
+      if (diffDias === 0) return { key: 'proximo', label: 'Vence hoy' };
+      if (diffDias <= 7) return { key: 'proximo', label: `En ${diffDias} día${diffDias > 1 ? 's' : ''}` };
+      return { key: 'ok', label: `En ${diffDias} días` };
+    }
+
+    function formatFecha(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function render() {
+      const container = document.getElementById('listContainer');
+      document.getElementById('planCounter').textContent = `${items.length} / ${FREE_LIMIT} gratis`;
+
+      let vencidos = 0, proximos = 0, ok = 0;
+      const sorted = [...items].sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+      sorted.forEach(it => {
+        const s = getStatus(it.fecha).key;
+        if (s === 'vencido') vencidos++;
+        else if (s === 'proximo') proximos++;
+        else ok++;
+      });
+
+      document.getElementById('statTotal').textContent = items.length;
+      document.getElementById('statVencidos').textContent = vencidos;
+      document.getElementById('statProximos').textContent = proximos;
+      document.getElementById('statOk').textContent = ok;
+
+      const filtered = sorted.filter(it => currentFilter === 'todos' || getStatus(it.fecha).key === currentFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No hay vencimientos en esta vista.<br>Tocá <strong>Nuevo</strong> abajo para cargar uno.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(it => {
+        const st = getStatus(it.fecha);
+        const montoTxt = it.monto ? `$${Number(it.monto).toLocaleString('es-AR')}` : 'Sin monto';
+        const msg = encodeURIComponent(`Hola! Te recuerdo que *${it.cliente}* tiene vencimiento el día *${formatFecha(it.fecha)}* (${montoTxt}).`);
+        const waUrl = it.telefono ? `https://wa.me/${it.telefono.replace(/\D/g, '')}?text=${msg}` : `https://wa.me/?text=${msg}`;
+
+        return `
+          <div class="card ${st.key}">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${it.cliente}</div>
+                <div class="card-sub">Vence: ${formatFecha(it.fecha)}</div>
+              </div>
+              <span class="status-pill ${st.key}">${st.label}</span>
+            </div>
+            <div class="card-meta">
+              <span>Estado: ${st.key === 'vencido' ? 'Pendiente' : 'Activo'}</span>
+              <span class="card-amount">${montoTxt}</span>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-wa" href="${waUrl}" target="_blank">📲 Avisar por WhatsApp</a>
+              <button class="btn btn-del" onclick="removeItem('${it.id}')" title="Eliminar">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('addForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (items.length >= FREE_LIMIT) {
+        alert('Llegaste al límite de 20 vencimientos del plan gratuito.');
+        return;
+      }
+      const nuevo = {
+        id: Date.now().toString(),
+        cliente: document.getElementById('cliente').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        fecha: document.getElementById('fecha').value,
+        monto: document.getElementById('monto').value
+      };
+      items.push(nuevo);
+      save();
+      this.reset();
+      switchView('list', document.querySelectorAll('.nav-btn')[0]);
+      render();
+    });
+
+    function removeItem(id) {
+      if (!confirm('¿Eliminar este vencimiento?')) return;
+      items = items.filter(it => it.id !== id);
+      save();
+      render();
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${name}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    render();
+  </script>
+</body>
+</html>
