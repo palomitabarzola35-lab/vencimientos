@@ -2,481 +2,550 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Control de Vencimientos</title>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --primary: #0f172a;
-      --primary-text: #ffffff;
-      --danger-bg: #fee2e2;
-      --danger-text: #991b1b;
-      --warn-bg: #fef3c7;
-      --warn-text: #92400e;
-      --ok-bg: #dcfce7;
-      --ok-text: #166534;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --ok: #16a34a;
+      --ok-bg: #f0fdf4;
+      --wa: #16a34a;
+      --nav-height: 68px;
+      --radius: 16px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
-      margin: 0;
-      padding: 24px 16px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
       color: var(--text);
+      padding-bottom: calc(var(--nav-height) + 24px);
     }
 
-    .app {
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
-    .header {
+    /* Header superior estilo app */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 18px;
     }
 
-    h1 {
-      margin: 0;
-      font-size: 24px;
+    .app-header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
       letter-spacing: -0.02em;
     }
 
-    .subtitulo {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(120px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .stat {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .stat-num {
-      font-size: 22px;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-
-    form {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr auto;
-      gap: 10px;
-    }
-
-    input, button, textarea {
-      font-family: inherit;
-      font-size: 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-    }
-
-    input {
-      background: #fff;
-      color: var(--text);
-    }
-
-    input:focus, textarea:focus {
-      outline: 2px solid #94a3b8;
-      outline-offset: 1px;
-    }
-
-    button {
-      cursor: pointer;
-      background: #fff;
-      color: var(--text);
+    .plan-badge {
+      font-size: 0.75rem;
       font-weight: 600;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #3730a3;
     }
 
-    button:hover {
-      background: #f8fafc;
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
     }
 
-    button[type="submit"] {
-      background: var(--primary);
-      color: var(--primary-text);
-      border-color: var(--primary);
-    }
-
-    button[type="submit"]:hover {
-      background: #1e293b;
-    }
-
-    .btn-borrar {
-      padding: 6px 10px;
-      font-size: 13px;
-      color: var(--danger-text);
-      border-color: #fecaca;
-      background: #fff5f5;
-    }
-
-    .respaldo-panel {
+    .view {
       display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+      animation: fadeIn 0.2s ease;
     }
 
-    .respaldo-panel.abierto {
+    .view.active {
       display: block;
     }
 
-    .acciones-respaldo {
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Filtros en chips */
+    .filters {
       display: flex;
       gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
-    textarea {
-      width: 100%;
-      height: 110px;
-      resize: vertical;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
+    .chip.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
     }
 
-    .toolbar {
+    /* Tarjetas de vencimientos */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border-left: 5px solid var(--ok);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card.vencido { border-left-color: var(--danger); }
+    .card.proximo { border-left-color: var(--warn); }
+    .card.ok { border-left-color: var(--ok); }
+
+    .card-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
+      align-items: flex-start;
       gap: 10px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-pill.vencido { background: var(--danger-bg); color: var(--danger); }
+    .status-pill.proximo { background: var(--warn-bg); color: var(--warn); }
+    .status-pill.ok { background: var(--ok-bg); color: var(--ok); }
+
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .card-amount {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-wa {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .btn-del {
+      background: #f1f5f9;
+      color: var(--danger);
+      flex: 0 0 auto;
+      padding: 10px 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px;
+      font-size: 1rem;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    /* Formulario */
+    .form-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .form-group {
       margin-bottom: 14px;
     }
 
-    .buscar {
-      flex: 1 1 220px;
-      min-width: 180px;
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
     }
 
-    .filtros {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .filtro-btn {
-      padding: 7px 12px;
-      font-size: 13px;
-      border-radius: 999px;
-    }
-
-    .filtro-btn.activo {
-      background: var(--primary);
-      color: var(--primary-text);
-      border-color: var(--primary);
-    }
-
-    .tabla-wrap {
-      overflow-x: auto;
-    }
-
-    table {
+    input, select {
       width: 100%;
-      border-collapse: collapse;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #f8fafc;
+      color: var(--text);
     }
 
-    th, td {
-      padding: 12px 10px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-size: 14px;
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
     }
 
-    th {
+    /* Resumen / Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .stat-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
       color: var(--muted);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-weight: 600;
     }
 
-    tr:last-child td {
-      border-bottom: none;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .vencido { background: var(--danger-bg); color: var(--danger-text); }
-    .proximo { background: var(--warn-bg); color: var(--warn-text); }
-    .aldia { background: var(--ok-bg); color: var(--ok-text); }
-
-    .vacio {
+    .empty-state {
       text-align: center;
+      padding: 40px 20px;
       color: var(--muted);
-      padding: 24px 12px;
     }
 
-    @media (max-width: 720px) {
-      form { grid-template-columns: 1fr; }
-      .stats { grid-template-columns: repeat(2, 1fr); }
+    /* Barra de navegación inferior fija */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 8px 20px;
+      cursor: pointer;
+    }
+
+    .nav-btn .icon {
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <div>
-        <h1>Control de vencimientos</h1>
-        <p class="subtitulo">Ordenado por urgencia para no perder renovaciones ni contratos.</p>
-      </div>
-      <button id="btnToggleRespaldo" type="button">Respaldo</button>
-    </div>
 
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label">Total</div>
-        <div class="stat-num" id="statTotal">0</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Vencidos</div>
-        <div class="stat-num" id="statVencidos">0</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Próximos (7d)</div>
-        <div class="stat-num" id="statProximos">0</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Al día</div>
-        <div class="stat-num" id="statAlDia">0</div>
-      </div>
-    </div>
+  <header class="app-header">
+    <h1>Vencimientos</h1>
+    <span class="plan-badge" id="planCounter">0 / 20 gratis</span>
+  </header>
 
-    <div class="card">
-      <form id="formVencimiento">
-        <input id="cliente" type="text" placeholder="Cliente o propiedad" required />
-        <input id="tipo" type="text" placeholder="Tipo (ej. Contrato)" required />
-        <input id="fecha" type="date" required />
-        <button type="submit">Agregar</button>
-      </form>
+  <main class="container">
+    <!-- VISTA 1: LISTA -->
+    <section id="view-list" class="view active">
+      <div class="filters">
+        <button class="chip active" onclick="setFilter('todos', this)">Todos</button>
+        <button class="chip" onclick="setFilter('vencido', this)">Vencidos</button>
+        <button class="chip" onclick="setFilter('proximo', this)">Próximos (7 días)</button>
+        <button class="chip" onclick="setFilter('ok', this)">Al día</button>
+      </div>
+      <div id="listContainer"></div>
+    </section>
 
-      <div class="respaldo-panel" id="panelRespaldo">
-        <div class="acciones-respaldo">
-          <button id="btnGenerar" type="button">Generar respaldo</button>
-          <button id="btnCargarTexto" type="button">Cargar desde texto</button>
+    <!-- VISTA 2: NUEVO -->
+    <section id="view-add" class="view">
+      <div class="form-card">
+        <h2 style="font-size:1.1rem; margin-bottom:16px;">Cargar vencimiento</h2>
+        <form id="addForm">
+          <div class="form-group">
+            <label for="cliente">Cliente / Propiedad</label>
+            <input type="text" id="cliente" placeholder="Ej: Alquiler Depto 4B - Juan" required />
+          </div>
+          <div class="form-group">
+            <label for="telefono">WhatsApp (opcional, con código de área)</label>
+            <input type="tel" id="telefono" placeholder="Ej: 5492231234567" />
+          </div>
+          <div class="form-group">
+            <label for="fecha">Fecha de vencimiento</label>
+            <input type="date" id="fecha" required />
+          </div>
+          <div class="form-group">
+            <label for="monto">Monto ($)</label>
+            <input type="number" id="monto" placeholder="Ej: 250000" min="0" />
+          </div>
+          <button type="submit" class="btn btn-primary">Guardar vencimiento</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VISTA 3: RESUMEN -->
+    <section id="view-stats" class="view">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total registros</div>
+          <div class="stat-num" id="statTotal">0</div>
         </div>
-        <textarea id="cajaRespaldo" placeholder="Tocá Generar respaldo para copiar tus datos, o pegá acá un respaldo JSON para restaurar."></textarea>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="toolbar">
-        <input id="buscar" class="buscar" type="search" placeholder="Buscar por cliente o tipo..." />
-        <div class="filtros" id="filtros">
-          <button type="button" class="filtro-btn activo" data-filtro="todos">Todos</button>
-          <button type="button" class="filtro-btn" data-filtro="vencido">Vencidos</button>
-          <button type="button" class="filtro-btn" data-filtro="proximo">Próximos</button>
-          <button type="button" class="filtro-btn" data-filtro="aldia">Al día</button>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--danger);">Vencidos</div>
+          <div class="stat-num" id="statVencidos" style="color:var(--danger);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--warn);">Por vencer</div>
+          <div class="stat-num" id="statProximos" style="color:var(--warn);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" style="color:var(--ok);">Al día</div>
+          <div class="stat-num" id="statOk" style="color:var(--ok);">0</div>
         </div>
       </div>
 
-      <div class="tabla-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Cliente</th>
-              <th>Tipo</th>
-              <th>Fecha</th>
-              <th>Estado</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody id="lista"></tbody>
-        </table>
+      <div class="form-card">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Plan actual: Gratuito</h3>
+        <p style="font-size:0.88rem; color:var(--muted); line-height:1.5;">
+          Podés cargar hasta <strong>20 vencimientos</strong> gratis en este dispositivo.
+          Cuando necesites registros ilimitados y respaldo en la nube, activá el Plan Pro.
+        </p>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
+
+  <!-- Barra inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchView('list', this)">
+      <span class="icon">📋</span>
+      <span>Inicio</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('add', this)">
+      <span class="icon">➕</span>
+      <span>Nuevo</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('stats', this)">
+      <span class="icon">📊</span>
+      <span>Resumen</span>
+    </button>
+  </nav>
 
   <script>
-    const form = document.getElementById("formVencimiento");
-    const lista = document.getElementById("lista");
-    const buscarInput = document.getElementById("buscar");
-    const botonesFiltro = document.querySelectorAll(".filtro-btn");
-    const cajaRespaldo = document.getElementById("cajaRespaldo");
-    const panelRespaldo = document.getElementById("panelRespaldo");
-    const STORAGE_KEY = "vencimientos_mvp";
+    const STORAGE_KEY = 'vencimientos_app_v2';
+    const FREE_LIMIT = 20;
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentFilter = 'todos';
 
-    let filtroActual = "todos";
-    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").map((item) => ({
-      id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-      cliente: item.cliente,
-      tipo: item.tipo,
-      fecha: item.fecha
-    }));
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
 
-    function obtenerEstado(fechaStr) {
+    function getStatus(dateStr) {
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
+      const venc = new Date(dateStr + 'T00:00:00');
+      const diffDias = Math.ceil((venc - hoy) / (1000 * 60 * 60 * 24));
 
-      const [anio, mes, dia] = fechaStr.split("-").map(Number);
-      const vencimiento = new Date(anio, mes - 1, dia);
-
-      const diffDias = Math.round((vencimiento - hoy) / (1000 * 60 * 60 * 24));
-
-      if (diffDias < 0) return { texto: "Vencido", clase: "vencido" };
-      if (diffDias <= 7) return { texto: "Próximo", clase: "proximo" };
-      return { texto: "Al día", clase: "aldia" };
+      if (diffDias < 0) return { key: 'vencido', label: `Venció hace ${Math.abs(diffDias)}d` };
+      if (diffDias === 0) return { key: 'proximo', label: 'Vence hoy' };
+      if (diffDias <= 7) return { key: 'proximo', label: `En ${diffDias} día${diffDias > 1 ? 's' : ''}` };
+      return { key: 'ok', label: `En ${diffDias} días` };
     }
 
-    function actualizarStats() {
-      let vencidos = 0;
-      let proximos = 0;
-      let alDia = 0;
-
-      items.forEach((item) => {
-        const estado = obtenerEstado(item.fecha);
-        if (estado.clase === "vencido") vencidos++;
-        else if (estado.clase === "proximo") proximos++;
-        else alDia++;
-      });
-
-      document.getElementById("statTotal").textContent = items.length;
-      document.getElementById("statVencidos").textContent = vencidos;
-      document.getElementById("statProximos").textContent = proximos;
-      document.getElementById("statAlDia").textContent = alDia;
+    function formatFecha(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
     }
 
-    function guardarYRenderizar() {
-      items.sort((a, b) => a.fecha.localeCompare(b.fecha));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      actualizarStats();
+    function render() {
+      const container = document.getElementById('listContainer');
+      document.getElementById('planCounter').textContent = `${items.length} / ${FREE_LIMIT} gratis`;
 
-      const textoBusqueda = buscarInput.value.trim().toLowerCase();
-      const filtrados = items.filter((item) => {
-        const estado = obtenerEstado(item.fecha);
-        const coincideEstado = filtroActual === "todos" || estado.clase === filtroActual;
-        const coincideTexto =
-          !textoBusqueda ||
-          item.cliente.toLowerCase().includes(textoBusqueda) ||
-          item.tipo.toLowerCase().includes(textoBusqueda);
-        return coincideEstado && coincideTexto;
+      let vencidos = 0, proximos = 0, ok = 0;
+      const sorted = [...items].sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+      sorted.forEach(it => {
+        const s = getStatus(it.fecha).key;
+        if (s === 'vencido') vencidos++;
+        else if (s === 'proximo') proximos++;
+        else ok++;
       });
 
-      lista.innerHTML = "";
-      if (filtrados.length === 0) {
-        const mensaje = items.length === 0
-          ? "Todavía no hay vencimientos cargados."
-          : "No hay resultados con ese filtro o búsqueda.";
-        lista.innerHTML = `<tr><td colspan="5" class="vacio">${mensaje}</td></tr>`;
+      document.getElementById('statTotal').textContent = items.length;
+      document.getElementById('statVencidos').textContent = vencidos;
+      document.getElementById('statProximos').textContent = proximos;
+      document.getElementById('statOk').textContent = ok;
+
+      const filtered = sorted.filter(it => currentFilter === 'todos' || getStatus(it.fecha).key === currentFilter);
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No hay vencimientos en esta vista.<br>Tocá <strong>Nuevo</strong> abajo para cargar uno.</div>`;
         return;
       }
 
-      filtrados.forEach((item) => {
-        const estado = obtenerEstado(item.fecha);
-        const fila = document.createElement("tr");
-        fila.innerHTML = `
-          <td>${item.cliente}</td>
-          <td>${item.tipo}</td>
-          <td>${item.fecha}</td>
-          <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
-          <td><button class="btn-borrar" onclick="eliminar('${item.id}')">Borrar</button></td>
+      container.innerHTML = filtered.map(it => {
+        const st = getStatus(it.fecha);
+        const montoTxt = it.monto ? `$${Number(it.monto).toLocaleString('es-AR')}` : 'Sin monto';
+        const msg = encodeURIComponent(`Hola! Te recuerdo que *${it.cliente}* tiene vencimiento el día *${formatFecha(it.fecha)}* (${montoTxt}).`);
+        const waUrl = it.telefono ? `https://wa.me/${it.telefono.replace(/\D/g, '')}?text=${msg}` : `https://wa.me/?text=${msg}`;
+
+        return `
+          <div class="card ${st.key}">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${it.cliente}</div>
+                <div class="card-sub">Vence: ${formatFecha(it.fecha)}</div>
+              </div>
+              <span class="status-pill ${st.key}">${st.label}</span>
+            </div>
+            <div class="card-meta">
+              <span>Estado: ${st.key === 'vencido' ? 'Pendiente' : 'Activo'}</span>
+              <span class="card-amount">${montoTxt}</span>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-wa" href="${waUrl}" target="_blank">📲 Avisar por WhatsApp</a>
+              <button class="btn btn-del" onclick="removeItem('${it.id}')" title="Eliminar">🗑</button>
+            </div>
+          </div>
         `;
-        lista.appendChild(fila);
-      });
+      }).join('');
     }
 
-    function eliminar(id) {
-      items = items.filter((item) => item.id !== id);
-      guardarYRenderizar();
-    }
-
-    form.addEventListener("submit", (e) => {
+    document.getElementById('addForm').addEventListener('submit', function(e) {
       e.preventDefault();
-      items.push({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-        cliente: document.getElementById("cliente").value.trim(),
-        tipo: document.getElementById("tipo").value.trim(),
-        fecha: document.getElementById("fecha").value
-      });
-      form.reset();
-      guardarYRenderizar();
-    });
-
-    buscarInput.addEventListener("input", guardarYRenderizar);
-
-    botonesFiltro.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        filtroActual = btn.dataset.filtro;
-        botonesFiltro.forEach((b) => b.classList.toggle("activo", b === btn));
-        guardarYRenderizar();
-      });
-    });
-
-    document.getElementById("btnToggleRespaldo").addEventListener("click", () => {
-      panelRespaldo.classList.toggle("abierto");
-    });
-
-    document.getElementById("btnGenerar").addEventListener("click", () => {
-      cajaRespaldo.value = JSON.stringify(items, null, 2);
-      cajaRespaldo.focus();
-      cajaRespaldo.select();
-    });
-
-    document.getElementById("btnCargarTexto").addEventListener("click", () => {
-      try {
-        const datos = JSON.parse(cajaRespaldo.value);
-        if (!Array.isArray(datos)) {
-          alert("El texto no tiene una lista válida.");
-          return;
-        }
-        const validos = datos
-          .filter((d) => d && typeof d.cliente === "string" && typeof d.tipo === "string" && typeof d.fecha === "string")
-          .map((d) => ({
-            id: d.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-            cliente: d.cliente,
-            tipo: d.tipo,
-            fecha: d.fecha
-          }));
-        items = validos;
-        guardarYRenderizar();
-        alert(`Se cargaron ${validos.length} vencimientos.`);
-      } catch {
-        alert("No se pudo leer el respaldo. Revisá que hayas pegado todo el texto.");
+      if (items.length >= FREE_LIMIT) {
+        alert('Llegaste al límite de 20 vencimientos del plan gratuito.');
+        return;
       }
+      const nuevo = {
+        id: Date.now().toString(),
+        cliente: document.getElementById('cliente').value.trim(),
+        telefono: document.getElementById('telefono').value.trim(),
+        fecha: document.getElementById('fecha').value,
+        monto: document.getElementById('monto').value
+      };
+      items.push(nuevo);
+      save();
+      this.reset();
+      switchView('list', document.querySelectorAll('.nav-btn')[0]);
+      render();
     });
 
-    guardarYRenderizar();
+    function removeItem(id) {
+      if (!confirm('¿Eliminar este vencimiento?')) return;
+      items = items.filter(it => it.id !== id);
+      save();
+      render();
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function switchView(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${name}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    render();
   </script>
 </body>
 </html>
