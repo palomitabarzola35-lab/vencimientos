@@ -14,14 +14,12 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --primary: #2563eb;
-      --primary-dark: #1d4ed8;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --warn: #d97706;
       --warn-bg: #fffbeb;
       --ok: #16a34a;
       --ok-bg: #f0fdf4;
-      --wa: #16a34a;
       --nav-height: 68px;
       --radius: 16px;
     }
@@ -179,6 +177,7 @@
 
     .card-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 4px;
     }
@@ -188,7 +187,7 @@
       border: none;
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -196,6 +195,7 @@
       justify-content: center;
       gap: 6px;
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .btn-wa {
@@ -203,11 +203,23 @@
       color: #166534;
     }
 
-    .btn-del {
+    .btn-renew {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .btn-edit {
       background: #f1f5f9;
+      color: var(--text);
+      flex: 0 0 auto;
+      padding: 10px 12px;
+    }
+
+    .btn-del {
+      background: #fee2e2;
       color: var(--danger);
       flex: 0 0 auto;
-      padding: 10px 14px;
+      padding: 10px 12px;
     }
 
     .btn-primary {
@@ -216,6 +228,26 @@
       color: #fff;
       padding: 14px;
       font-size: 1rem;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-pro {
+      width: 100%;
+      background: #0f172a;
+      color: #fff;
+      padding: 13px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+      margin-top: 14px;
+    }
+
+    .btn-cancel {
+      width: 100%;
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 12px;
+      font-size: 0.95rem;
       border-radius: 12px;
       margin-top: 8px;
     }
@@ -239,7 +271,7 @@
       color: var(--text);
     }
 
-    input, select {
+    input {
       width: 100%;
       padding: 12px;
       border: 1px solid var(--border);
@@ -249,7 +281,7 @@
       color: var(--text);
     }
 
-    input:focus, select:focus {
+    input:focus {
       outline: none;
       border-color: var(--primary);
       background: #fff;
@@ -346,7 +378,7 @@
 
     <section id="view-add" class="view">
       <div class="form-card">
-        <h2 style="font-size:1.1rem; margin-bottom:16px;">Cargar vencimiento</h2>
+        <h2 id="formTitle" style="font-size:1.1rem; margin-bottom:16px;">Cargar vencimiento</h2>
         <form id="addForm">
           <div class="form-group">
             <label for="cliente">Cliente / Propiedad</label>
@@ -364,7 +396,8 @@
             <label for="monto">Monto ($)</label>
             <input type="number" id="monto" placeholder="Ej: 250000" min="0" />
           </div>
-          <button type="submit" class="btn btn-primary">Guardar vencimiento</button>
+          <button type="submit" id="submitBtn" class="btn btn-primary">Guardar vencimiento</button>
+          <button type="button" id="cancelEditBtn" class="btn btn-cancel" style="display:none;" onclick="cancelEdit()">Cancelar edición</button>
         </form>
       </div>
     </section>
@@ -393,8 +426,9 @@
         <h3 style="font-size:1rem; margin-bottom:8px;">Plan actual: Gratuito</h3>
         <p style="font-size:0.88rem; color:var(--muted); line-height:1.5;">
           Podés cargar hasta <strong>20 vencimientos</strong> gratis en este dispositivo.
-          Cuando necesites registros ilimitados y respaldo en la nube, activá el Plan Pro.
+          Cuando necesites registros ilimitados, respaldo en la nube y soporte prioritario, pasate al Plan Pro.
         </p>
+        <a id="proLink" class="btn btn-pro" href="#" target="_blank">🚀 Pasar a Plan Pro</a>
       </div>
     </section>
   </main>
@@ -404,7 +438,7 @@
       <span class="icon">📋</span>
       <span>Inicio</span>
     </button>
-    <button class="nav-btn" onclick="switchView('add', this)">
+    <button class="nav-btn" onclick="openNewForm(this)">
       <span class="icon">➕</span>
       <span>Nuevo</span>
     </button>
@@ -417,8 +451,17 @@
   <script>
     const STORAGE_KEY = 'vencimientos_app_v2';
     const FREE_LIMIT = 20;
+    // Reemplazá este número por tu WhatsApp con código de país (ej: 5492231234567)
+    const MI_WHATSAPP = '';
+
     let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentFilter = 'todos';
+    let editingId = null;
+
+    const proMsg = encodeURIComponent('Hola! Quiero activar el Plan Pro en la app de Control de Vencimientos.');
+    document.getElementById('proLink').href = MI_WHATSAPP
+      ? `https://wa.me/${MI_WHATSAPP.replace(/\D/g, '')}?text=${proMsg}`
+      : `https://wa.me/?text=${proMsg}`;
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -439,6 +482,17 @@
     function formatFecha(dateStr) {
       const [y, m, d] = dateStr.split('-');
       return `${d}/${m}/${y}`;
+    }
+
+    function addOneMonth(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      const day = d.getDate();
+      d.setMonth(d.getMonth() + 1);
+      if (d.getDate() < day) d.setDate(0);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dd}`;
     }
 
     function render() {
@@ -487,7 +541,9 @@
               <span class="card-amount">${montoTxt}</span>
             </div>
             <div class="card-actions">
-              <a class="btn btn-wa" href="${waUrl}" target="_blank">📲 Avisar por WhatsApp</a>
+              <a class="btn btn-wa" href="${waUrl}" target="_blank">📲 WhatsApp</a>
+              <button class="btn btn-renew" onclick="renewItem('${it.id}')">✅ +1 mes</button>
+              <button class="btn btn-edit" onclick="editItem('${it.id}')" title="Editar">✏️</button>
               <button class="btn btn-del" onclick="removeItem('${it.id}')" title="Eliminar">🗑</button>
             </div>
           </div>
@@ -497,23 +553,75 @@
 
     document.getElementById('addForm').addEventListener('submit', function(e) {
       e.preventDefault();
-      if (items.length >= FREE_LIMIT) {
-        alert('Llegaste al límite de 20 vencimientos del plan gratuito.');
+      if (!editingId && items.length >= FREE_LIMIT) {
+        alert('Llegaste al límite de 20 vencimientos del plan gratuito. Podés activar el Plan Pro desde Resumen.');
+        switchView('stats', document.querySelectorAll('.nav-btn')[2]);
         return;
       }
-      const nuevo = {
-        id: Date.now().toString(),
+
+      const data = {
         cliente: document.getElementById('cliente').value.trim(),
         telefono: document.getElementById('telefono').value.trim(),
         fecha: document.getElementById('fecha').value,
         monto: document.getElementById('monto').value
       };
-      items.push(nuevo);
+
+      if (editingId) {
+        const idx = items.findIndex(it => it.id === editingId);
+        if (idx !== -1) items[idx] = { ...items[idx], ...data };
+        editingId = null;
+      } else {
+        items.push({ id: Date.now().toString(), ...data });
+      }
+
       save();
-      this.reset();
+      resetFormUI();
       switchView('list', document.querySelectorAll('.nav-btn')[0]);
       render();
     });
+
+    function editItem(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      editingId = id;
+      document.getElementById('cliente').value = it.cliente;
+      document.getElementById('telefono').value = it.telefono || '';
+      document.getElementById('fecha').value = it.fecha;
+      document.getElementById('monto').value = it.monto || '';
+      document.getElementById('formTitle').textContent = 'Editar vencimiento';
+      document.getElementById('submitBtn').textContent = 'Guardar cambios';
+      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+      switchView('add', document.querySelectorAll('.nav-btn')[1]);
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      resetFormUI();
+      switchView('list', document.querySelectorAll('.nav-btn')[0]);
+    }
+
+    function resetFormUI() {
+      document.getElementById('addForm').reset();
+      document.getElementById('formTitle').textContent = 'Cargar vencimiento';
+      document.getElementById('submitBtn').textContent = 'Guardar vencimiento';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    function openNewForm(btn) {
+      editingId = null;
+      resetFormUI();
+      switchView('add', btn);
+    }
+
+    function renewItem(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      const nuevaFecha = addOneMonth(it.fecha);
+      if (!confirm(`¿Marcar como pagado y pasar el vencimiento al ${formatFecha(nuevaFecha)}?`)) return;
+      it.fecha = nuevaFecha;
+      save();
+      render();
+    }
 
     function removeItem(id) {
       if (!confirm('¿Eliminar este vencimiento?')) return;
